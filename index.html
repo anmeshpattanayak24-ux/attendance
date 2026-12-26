@@ -53,7 +53,7 @@ async function onScan(id) {
     show(data.message, data.ok ? '#b7f0b1' : '#ffb3b3');
     if (data.ok) { beep(); lastId = id; lastTime = Date.now(); }
   } catch (e) {
-    show('NOT saved. Check internet and scan again.', '#ffb3b3');
+        show('NOT saved: ' + e.message + ' | ' + String(localStorage.url).slice(0, 40) + ' ... ' + String(localStorage.url).slice(-8), '#ffb3b3');
   }
   setTimeout(() => { busy = false; show('Show your QR card', '#eee'); }, 3000);
 }
