@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher Attendance</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  body { font-family: sans-serif; text-align: center; margin: 0; padding: 16px; }
+  #reader { max-width: 420px; margin: auto; }
+  #msg { font-size: 28px; font-weight: bold; padding: 20px; margin: 12px 0; background: #eee; }
+  button { font-size: 20px; padding: 12px 24px; margin: 6px; }
+</style>
+</head>
+<body>
+<h2>Teacher Attendance</h2>
+<div id="msg">Tap Start</div>
+<div id="reader"></div>
+<button id="start">▶ Start</button>
+<button id="settings">⚙ Settings</button>
+
+<script>
+const msg = document.getElementById('msg');
+let busy = false, lastId = '', lastTime = 0, audio;
+
+function show(text, color) { msg.textContent = text; msg.style.background = color; }
+
+function setup() {
+  const url = prompt('Paste your link (ends in /exec)', localStorage.url || '');
+  if (url) localStorage.url = url.trim();
+  const key = prompt('Type your secret word', localStorage.key || '');
+  if (key) localStorage.key = key.trim();
+}
+
+function beep() {
+  const o = audio.createOscillator();
+  o.connect(audio.destination);
+  o.frequency.value = 900;
+  o.start();
+  o.stop(audio.currentTime + 0.2);
+}
+
+async function onScan(id) {
+  if (busy || (id === lastId && Date.now() - lastTime < 10000)) return;
+  busy = true;
+  show('Saving...', '#ffe9a8');
+  try {
+    const res = await fetch(localStorage.url, {
+      method: 'POST',
+      body: JSON.stringify({ id: id, key: localStorage.key })
+    });
+    const data = await res.json();
+    show(data.message, data.ok ? '#b7f0b1' : '#ffb3b3');
+    if (data.ok) { beep(); lastId = id; lastTime = Date.now(); }
+  } catch (e) {
+    show('NOT saved. Check internet and scan again.', '#ffb3b3');
+  }
+  setTimeout(() => { busy = false; show('Show your QR card', '#eee'); }, 3000);
+}
+
+document.getElementById('settings').onclick = setup;
+
+document.getElementById('start').onclick = async function () {
+  if (!localStorage.url || !localStorage.key) setup();
+  audio = new AudioContext();
+  try {
+    await new Html5Qrcode('reader').start(
+      { facingMode: 'user' }, { fps: 10, qrbox: 250 }, onScan);
+    this.style.display = 'none';
+    show('Show your QR card', '#eee');
+  } catch (e) {
+    show('Camera not working. Allow camera permission.', '#ffb3b3');
+  }
+};
+</script>
+</body>
+</html>
